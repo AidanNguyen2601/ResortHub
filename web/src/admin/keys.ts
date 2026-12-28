@@ -1,0 +1,2 @@
+/** Phím tắt; hiển thị trong bảng phím tắt và trong hướng dẫn. */
+export const shortcuts: [string, string][] = [['Ctrl + B', 'Thu nhỏ hoặc mở rộng thanh menu'], ['Alt + −', 'Thu gọn tất cả nhóm menu'], ['Alt + =', 'Mở rộng tất cả nhóm menu'], ['Ctrl + K', 'Tìm nhanh chức năng'], ['Alt + T', 'Đổi giao diện sáng, tối'], ['Alt + L', 'Đổi ngôn ngữ Việt, Anh'], ['Alt + H', 'Mở hướng dẫn của trang đang xem'], ['Shift + ?', 'Xem bảng phím tắt']]

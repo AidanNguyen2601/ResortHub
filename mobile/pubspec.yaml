@@ -1,0 +1,40 @@
+name: resorthub
+description: "ResortHub - app cho khách lưu trú, buồng phòng, kỹ thuật, nhà hàng và quản lý."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  http: ^1.7.0
+  image_picker: ^1.2.4
+  open_filex: ^5.0.0
+  path_provider: ^2.1.7
+  qr_flutter: ^4.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: BeVietnamPro
+      fonts:
+        - asset: assets/BeVietnamPro-Regular.ttf
+        - asset: assets/BeVietnamPro-Medium.ttf
+          weight: 500
+        - asset: assets/BeVietnamPro-SemiBold.ttf
+          weight: 600
+        - asset: assets/BeVietnamPro-Bold.ttf
+          weight: 700
+    - family: Bricolage
+      fonts:
+        - asset: assets/Bricolage-Bold.ttf
+          weight: 700
