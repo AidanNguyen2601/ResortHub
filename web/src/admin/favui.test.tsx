@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { App as AntApp } from 'antd'
 import type { ComponentProps, ReactNode } from 'react'
 import { favKey, favMax, type Fav } from './fav'
-import { FavGroup } from './favui'
+import { FavBar, FavGroup } from './favui'
 import { prefs } from './prefs'
 import { Page } from './ui'
 
@@ -139,5 +139,57 @@ describe('nhóm Yêu thích trên menu', () => {
   it('menu thu nhỏ và chưa có trang nào thì không chiếm chỗ', () => {
     const { container } = group([], { small: true })
     expect(container.querySelector('.favs')).toBeNull()
+  })
+})
+
+describe('mục Yêu thích trên thanh menu ngang (menu đặt trên, dưới)', () => {
+  const three = [f('/so-do', 'Sơ đồ phòng'), f('/chot-ngay', 'Chốt ngày'), f('/bao-cao?tab=huy', 'Hủy và không đến')]
+  function bar(favs: Fav[], at = '/', bottom = false) {
+    return render(<MemoryRouter initialEntries={[at]}><nav className="hbar"><FavBar favs={favs} bottom={bottom} /></nav><Routes><Route path="*" element={<Where />} /></Routes></MemoryRouter>)
+  }
+  const button = () => screen.getByRole('button', { name: /Yêu thích/ })
+  /** Mở danh sách và trả về các mục theo thứ tự. */
+  async function open() { await userEvent.click(button()); return within(await screen.findByRole('menu')).getAllByRole('menuitem') }
+
+  it('chưa ghim trang nào thì không hiện mục Yêu thích', () => {
+    bar([])
+    expect(screen.queryByRole('button', { name: /Yêu thích/ })).toBeNull()
+  })
+  it('bấm để mở danh sách theo đúng thứ tự, kèm phím tắt Alt + số', async () => {
+    bar(three)
+    const items = await open()
+    expect(items.map(i => i.textContent)).toEqual(['Sơ đồ phòng Alt+1', 'Chốt ngày Alt+2', 'Hủy và không đến Alt+3'])
+    expect(items.map(i => within(i).getByRole('link').getAttribute('href'))).toEqual(['/so-do', '/chot-ngay', '/bao-cao?tab=huy'])
+  })
+  it('chỉ chín trang đầu có phím tắt', async () => {
+    bar(Array.from({ length: 10 }, (_, i) => f(`/t${i}`, `Trang ${i}`)))
+    const items = await open()
+    expect(items[8]).toHaveTextContent('Trang 8 Alt+9')
+    expect(items[9].textContent).toBe('Trang 9')
+  })
+  it('bấm một trang trong danh sách thì mở trang đó, giữ cả tab', async () => {
+    bar(three)
+    await open()
+    await userEvent.click(screen.getByRole('link', { name: /Hủy và không đến/ }))
+    expect(screen.getByTestId('at')).toHaveTextContent('/bao-cao?tab=huy')
+  })
+  it('nút sáng khi trang đang xem là trang đã ghim, kể cả trang ghim theo tab', () => {
+    const a = bar(three, '/chot-ngay')
+    expect(button()).toHaveClass('on')
+    a.unmount()
+    const b = bar(three, '/bao-cao')
+    expect(button()).toHaveClass('on')
+    b.unmount()
+    bar(three, '/kho')
+    expect(button()).not.toHaveClass('on')
+  })
+  it('menu đặt dưới thì danh sách mở lên trên, menu đặt trên thì mở xuống', async () => {
+    const a = bar(three, '/', true)
+    await open()
+    expect(document.querySelector('.ant-dropdown')).toHaveClass('ant-dropdown-placement-topLeft')
+    a.unmount()
+    bar(three, '/', false)
+    await open()
+    expect(document.querySelector('.ant-dropdown:not(.ant-dropdown-hidden)')).toHaveClass('ant-dropdown-placement-bottomLeft')
   })
 })
