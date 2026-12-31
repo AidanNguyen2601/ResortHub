@@ -2,7 +2,8 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { App, Button, Dropdown, Form, Input, InputNumber, Modal, Popconfirm, Segmented, Select, Space, Spin } from 'antd'
-import { DeleteOutlined, DragOutlined, EditOutlined, MoreOutlined, PlusOutlined, ReloadOutlined, SettingOutlined } from '@ant-design/icons'
+import { DeleteOutlined, DragOutlined, EditOutlined, MoreOutlined, PlusOutlined, ReloadOutlined, SettingOutlined, StarFilled } from '@ant-design/icons'
+import { useFavs } from '../fav'
 import { call } from '../../api'
 import { Bars, Columns, dm, hkStatus, lineKind, money, None, Page, pct, q as qty, short, useGet, useSession } from '../ui'
 import { prefs, usePref } from '../prefs'
@@ -21,6 +22,7 @@ const kinds: { type: string; name: string; text: string; w: number; h: number; n
   { type: 'departures', name: 'Khách đi hôm nay', text: 'Danh sách phòng trả, kèm số tiền còn nợ', w: 2, h: 2 },
   { type: 'events', name: 'Sự kiện 7 ngày tới', text: 'Tiệc, hội nghị đã giữ sảnh hoặc đã chốt', w: 2, h: 2 },
   { type: 'report', name: 'Báo cáo động', text: 'Bảng, biểu đồ hoặc con số từ một báo cáo động', w: 2, h: 2, need: 'dynreport.view' },
+  { type: 'favorites', name: 'Trang yêu thích', text: 'Lối tắt tới các trang bạn đã ghim bằng ngôi sao', w: 1, h: 2 },
   { type: 'note', name: 'Ghi chú', text: 'Ghi chú riêng, ví dụ việc của ca hoặc số điện thoại hay dùng', w: 1, h: 2 },
 ]
 const metrics: Record<string, string> = { occupancy: 'Công suất hôm nay', inHouse: 'Phòng đang ở', arrivals: 'Khách đến chờ nhận', departures: 'Khách đi chưa trả phòng', revenueToday: 'Doanh thu hôm nay', dirty: 'Phòng bẩn', tickets: 'Phiếu sửa đang mở', requests: 'Yêu cầu chưa xử lý', holds: 'Đơn đang giữ chỗ', purchases: 'Đơn mua chờ duyệt', lowStock: 'Mặt hàng dưới mức tối thiểu', feedbacks: 'Đánh giá chưa trả lời' }
@@ -63,6 +65,7 @@ function Body({ w, x }: { w: Widget; x: any }) {
     case 'departures': return <Rows list={x.departures} empty="Không còn khách chờ trả" kind="out" />
     case 'events': return x.events.length ? <div className="rows">{x.events.map((e: any) => <Link key={e.id} to={`/su-kien/${e.id}`}><span className="room">{dm(e.start)}</span><span><b>{e.name}</b><small>{e.venue}, {e.guests} khách</small></span><span /></Link>)}</div> : <None text="Không có sự kiện trong 7 ngày tới" />
     case 'report': return <ReportBox o={o} />
+    case 'favorites': return <FavList />
     case 'note': return <div className="note">{o.text || <span className="soft">Bấm cài đặt để viết ghi chú.</span>}</div>
     default: return null
   }
@@ -114,4 +117,8 @@ export default function Board() {
     <Modal open={adding} onCancel={() => setAdding(false)} footer={null} title="Thêm ô vào bảng điều khiển" width={720}><div className="wlist">{allowed.map(k => <button key={k.type} onClick={() => add(k)}><b>{k.name}</b><small>{k.text}</small></button>)}</div></Modal>
     {cfg && <Settings w={cfg} reports={reports} onClose={() => setCfg(null)} onSave={w => patch(w.id, w)} />}
   </Page>
+}
+function FavList() {
+  const { list } = useFavs()
+  return list.length ? <div className="rows">{list.map((f, k) => <Link key={f.to} to={f.to}><span className="room"><StarFilled /></span><span><b>{f.name}</b>{k < 9 && <small>Alt + {k + 1}</small>}</span><span /></Link>)}</div> : <None text="Chưa có trang yêu thích. Bấm ngôi sao cạnh tiêu đề trang để ghim." />
 }

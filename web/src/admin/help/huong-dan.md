@@ -34,11 +34,24 @@ Nút **English / Tiếng Việt** ở màn hình đăng nhập và nút **EN / V
 | Alt + − | Thu gọn tất cả nhóm menu |
 | Alt + = | Mở rộng tất cả nhóm menu |
 | Ctrl + K | Tìm nhanh chức năng theo tên, gõ không dấu cũng được |
+| Alt + 1 … 9 | Mở trang yêu thích thứ 1 đến 9 |
 | Alt + T | Đổi giao diện sáng, tối |
 | Alt + L | Đổi ngôn ngữ Việt, Anh |
 | Alt + H | Mở hướng dẫn của trang đang xem |
 | Shift + ? | Xem bảng phím tắt |
 
+
+### Trang yêu thích
+
+Ghim những trang hay dùng để mở nhanh:
+
+1. Mở trang cần ghim, bấm **ngôi sao** cạnh tiêu đề. Ngôi sao vàng là đã ghim; bấm lại để bỏ.
+2. Trang ghim hiện ở nhóm **Yêu thích** đầu menu (hoặc mục đầu tiên của thanh menu khi menu đặt trên, dưới).
+3. Kéo các dòng trong nhóm để đổi thứ tự; rê chuột lên dòng và bấm dấu × để bỏ ghim.
+4. **Alt + 1** đến **Alt + 9** mở trang yêu thích thứ 1 đến 9. Ô tìm nhanh (Ctrl + K) cũng đưa trang yêu thích lên đầu.
+5. Bảng điều khiển có ô **Trang yêu thích**.
+
+Ghim được đúng tab hoặc đúng báo cáo đang xem, ví dụ tab Hủy và không đến của Báo cáo chuẩn, hay một báo cáo động. Tối đa 20 trang. Danh sách lưu theo tài khoản; trang nào bạn không còn quyền xem thì tạm ẩn khỏi danh sách.
 ### Cấu hình giao diện
 
 Bấm biểu tượng bảng màu trên thanh đầu trang, hoặc menu tài khoản, mục **Giao diện**:

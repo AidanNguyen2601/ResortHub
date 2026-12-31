@@ -164,4 +164,5 @@ GROUP BY c."Name" ORDER BY 2 DESC
 1. Bất kỳ tài khoản: **Giao diện**, đặt menu bên phải, chế độ tối, màu men ngọc, cỡ chữ lớn.
 2. Bấm **EN**: toàn bộ trang chuyển tiếng Anh; dữ liệu nhập (tên khách, ghi chú) giữ nguyên.
 3. Ctrl + B thu nhỏ menu, Alt + − thu gọn các nhóm, Ctrl + K gõ "chot ngay" để mở Chốt ngày.
-4. Đăng nhập trên máy khác: giao diện, menu, cấu hình cột vẫn như đã chỉnh.
+4. Mở **Báo cáo chuẩn**, tab **Hủy và không đến**, bấm ngôi sao cạnh tiêu đề: trang vào nhóm **Yêu thích** đầu menu. Ghim thêm **Chốt ngày**, kéo lên đầu nhóm, rồi bấm Alt + 1 ở trang bất kỳ để mở Chốt ngày.
+5. Đăng nhập trên máy khác: giao diện, menu, cấu hình cột, trang yêu thích vẫn như đã chỉnh.
