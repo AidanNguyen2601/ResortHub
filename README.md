@@ -52,6 +52,7 @@ Bấm đúp `mobile\BuildApp.bat` (cần Flutter). Tệp cài đặt: `mobile\bu
 ```
 dotnet test            # cần PostgreSQL, đổi máy chủ bằng biến TEST_PG
 cd web && npm run dev  # cổng 5210, gọi API ở 8210
+cd web && npm test     # kiểm thử giao diện (Vitest)
 ```
 
 Kế hoạch, quy tắc nghiệp vụ và phân quyền: `docs/KE-HOACH.md`. Thiết kế giao diện: `docs/UI-UX.md`. Cổng cho phần mềm quản lý kênh: `/api/ota`, khóa cấp ở mục Giá và kênh bán.
