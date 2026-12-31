@@ -1,8 +1,8 @@
 import { createContext, useContext, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Checkbox, DatePicker, Drawer, Empty, Form, Input, InputNumber, Modal, Popconfirm, Popover, Result, Select, Space, Spin, Switch, Table, TimePicker, Tooltip, Upload, type InputNumberProps, type SelectProps, type TableProps } from 'antd'
-import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, FileExcelOutlined, HolderOutlined, PaperClipOutlined, PlusOutlined, SettingOutlined, StarFilled, StarOutlined, UploadOutlined } from '@ant-design/icons'
-import { favMax, here, useFavs } from './fav'
+import { App, Button, Checkbox, DatePicker, Drawer, Empty, Form, Input, InputNumber, Modal, Popconfirm, Popover, Result, Select, Space, Spin, Switch, Table, TimePicker, Upload, type InputNumberProps, type SelectProps, type TableProps } from 'antd'
+import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, FileExcelOutlined, HolderOutlined, PaperClipOutlined, PlusOutlined, SettingOutlined, UploadOutlined } from '@ant-design/icons'
+import { FavStar } from './favui'
 import { prefs, usePref } from './prefs'
 import { t } from './i18n'
 import dayjs, { type Dayjs } from 'dayjs'
@@ -77,12 +77,6 @@ export const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u
 export const search = { filterOption: (s: string, o?: any) => fold(String(o?.label)).includes(fold(s)) }
 
 // ---------- Khung ----------
-/** Ngôi sao cạnh tiêu đề: thêm, bỏ trang đang xem khỏi danh sách yêu thích. */
-function FavStar({ title }: { title: ReactNode }) {
-  const f = useFavs(), { message } = App.useApp(), to = here(), on = f.has(to)
-  return <Tooltip title={on ? 'Bỏ khỏi trang yêu thích' : f.full ? `Đã đủ ${favMax} trang yêu thích` : 'Thêm vào trang yêu thích'}><Button type="text" className={`favstar ${on ? 'on' : ''}`} aria-pressed={on} aria-label={on ? 'Bỏ khỏi trang yêu thích' : 'Thêm vào trang yêu thích'} disabled={!on && f.full}
-    icon={on ? <StarFilled /> : <StarOutlined />} onClick={e => { const name = typeof title === 'string' ? title : (e.currentTarget.closest('.head')?.querySelector('h1')?.textContent ?? to); f.toggle(to, name); message.success(on ? 'Đã bỏ khỏi trang yêu thích.' : 'Đã thêm vào trang yêu thích.') }} /></Tooltip>
-}
 export const Page = ({ title, extra, children }: { title: ReactNode; extra?: ReactNode; children: ReactNode }) => <><div className="head"><h1>{title}<FavStar title={title} /></h1><Space wrap>{extra}</Space></div>{children}</>
 export const Panel = ({ title, extra, children, className = '' }: { title?: ReactNode; extra?: ReactNode; children: ReactNode; className?: string }) => <section className={`panel ${className}`}>{title && <h2><span>{title}</span>{extra}</h2>}{children}</section>
 export function Load({ q: x, children }: { q: { error: unknown; data?: any; refetch: () => void }; children: (data: any) => ReactNode }) {

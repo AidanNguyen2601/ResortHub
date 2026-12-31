@@ -38,6 +38,13 @@ export function visibleFavs(list: Fav[], items: { to: string; perm?: string[] }[
   })
 }
 
+/** Phím Alt + 1 đến Alt + 9: đường dẫn trang yêu thích tương ứng, hoặc null nếu không phải phím đó hay chưa có trang ở vị trí đó. */
+export function favShortcut(e: { altKey: boolean; ctrlKey?: boolean; metaKey?: boolean; code: string }, favs: Fav[]): string | null {
+  if (!e.altKey || e.ctrlKey || e.metaKey) return null
+  const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)
+  return m ? favs[Number(m[1]) - 1]?.to ?? null : null
+}
+
 export function useFavs() {
   const [list, save] = usePref<Fav[]>(favKey, [])
   return {

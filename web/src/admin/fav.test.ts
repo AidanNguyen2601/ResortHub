@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { basePath, favMax, moveFav, removeFav, renameFav, toggleFav, visibleFavs, type Fav } from './fav'
+import { basePath, favMax, favShortcut, moveFav, removeFav, renameFav, toggleFav, visibleFavs, type Fav } from './fav'
 
 const f = (to: string, name = to): Fav => ({ to, name })
 const tos = (l: Fav[]) => l.map(x => x.to)
@@ -83,5 +83,25 @@ describe('ẩn trang không còn quyền xem', () => {
   it('mục cha chỉ khớp theo ranh giới dấu /: /bao-cao không áp quyền lên /bao-cao-dong', () => {
     const menu = [{ to: '/bao-cao', perm: ['report.view'] }]
     expect(tos(visibleFavs([f('/bao-cao-dong')], menu, as()))).toEqual(['/bao-cao-dong'])
+  })
+})
+
+describe('phím Alt + 1 … 9', () => {
+  const l = [f('/so-do'), f('/chot-ngay'), f('/bao-cao?tab=huy')]
+  const key = (code: string, more: Partial<{ altKey: boolean; ctrlKey: boolean; metaKey: boolean }> = {}) => ({ altKey: true, code, ...more })
+  it('Alt + số mở trang ở vị trí đó, kể cả phím số bên phải bàn phím', () => {
+    expect(favShortcut(key('Digit1'), l)).toBe('/so-do')
+    expect(favShortcut(key('Digit3'), l)).toBe('/bao-cao?tab=huy')
+    expect(favShortcut(key('Numpad2'), l)).toBe('/chot-ngay')
+  })
+  it('vị trí chưa có trang, phím 0, hoặc không phải phím số thì không làm gì', () => {
+    expect(favShortcut(key('Digit4'), l)).toBeNull()
+    expect(favShortcut(key('Digit0'), l)).toBeNull()
+    expect(favShortcut(key('KeyT'), l)).toBeNull()
+  })
+  it('phải có Alt, và không kèm Ctrl (Ctrl + Alt là AltGr trên một số bàn phím) hay Cmd', () => {
+    expect(favShortcut(key('Digit1', { altKey: false }), l)).toBeNull()
+    expect(favShortcut(key('Digit1', { ctrlKey: true }), l)).toBeNull()
+    expect(favShortcut(key('Digit1', { metaKey: true }), l)).toBeNull()
   })
 })
