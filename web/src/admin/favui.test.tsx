@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { App as AntApp } from 'antd'
+import type { ComponentProps, ReactNode } from 'react'
+import { favKey, favMax, type Fav } from './fav'
+import { FavGroup } from './favui'
+import { prefs } from './prefs'
+import { Page } from './ui'
+
+const f = (to: string, name = to): Fav => ({ to, name })
+const saved = () => prefs.get<Fav[]>(favKey, [])
+afterEach(() => act(() => prefs.reset(favKey)))
+
+/** Dựng một trang thật (component Page có ngôi sao) tại đường dẫn quản lý đã cho. */
+function page(path: string, title: ReactNode = 'Chốt ngày') {
+  history.replaceState(null, '', '/admin' + path)
+  return render(<AntApp><Page title={title}><p>Nội dung</p></Page></AntApp>)
+}
+const star = () => screen.getByRole('button', { name: /trang yêu thích/ })
+
+describe('ngôi sao cạnh tiêu đề', () => {
+  it('bấm để ghim trang đang xem, tên lấy từ tiêu đề, bấm lại để bỏ', async () => {
+    page('/chot-ngay')
+    expect(star()).toHaveAttribute('aria-pressed', 'false')
+    expect(star()).toHaveAccessibleName('Thêm vào trang yêu thích')
+    await userEvent.click(star())
+    expect(saved()).toEqual([f('/chot-ngay', 'Chốt ngày')])
+    expect(star()).toHaveAttribute('aria-pressed', 'true')
+    expect(star()).toHaveAccessibleName('Bỏ khỏi trang yêu thích')
+    expect(await screen.findByText('Đã thêm vào trang yêu thích.')).toBeInTheDocument()
+    await userEvent.click(star())
+    expect(saved()).toEqual([])
+    expect(star()).toHaveAttribute('aria-pressed', 'false')
+  })
+  it('ghim đúng tab đang xem', async () => {
+    page('/bao-cao?tab=huy', 'Báo cáo chuẩn')
+    await userEvent.click(star())
+    expect(saved()).toEqual([f('/bao-cao?tab=huy', 'Báo cáo chuẩn')])
+  })
+  it('tiêu đề không phải chữ thuần thì lấy chữ hiển thị của tiêu đề', async () => {
+    page('/hoa-don/12', <>Hóa đơn <small>HD-PQ26-00012</small></>)
+    await userEvent.click(star())
+    expect(saved()[0]).toEqual(f('/hoa-don/12', 'Hóa đơn HD-PQ26-00012'))
+  })
+  it('trang đã ghim từ trước hiện sao vàng ngay khi mở', () => {
+    act(() => prefs.set(favKey, [f('/kho', 'Tồn kho')]))
+    page('/kho')
+    expect(star()).toHaveAttribute('aria-pressed', 'true')
+  })
+  it(`đủ ${favMax} trang thì không ghim thêm được, nhưng trang đã ghim vẫn bỏ được`, () => {
+    act(() => prefs.set(favKey, Array.from({ length: favMax }, (_, i) => f(`/trang-${i}`))))
+    const a = page('/moi')
+    expect(star()).toBeDisabled()
+    a.unmount()
+    page('/trang-3')
+    expect(star()).toBeEnabled()
+  })
+  it('lưu lên máy chủ theo tài khoản', async () => {
+    page('/chot-ngay')
+    await userEvent.click(star())
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/me/prefs/favorites', expect.objectContaining({ method: 'PUT' })), { timeout: 2000 })
+    const body = JSON.parse((vi.mocked(fetch).mock.calls.at(-1)![1] as RequestInit).body as string)
+    expect(JSON.parse(body.value)).toEqual([f('/chot-ngay', 'Chốt ngày')])
+  })
+})
+
+/** Hiện đường dẫn đang mở để kiểm tra có chuyển trang hay không. */
+const Where = () => <output data-testid="at">{useLocation().pathname + useLocation().search}</output>
+function group(favs: Fav[], more: Partial<ComponentProps<typeof FavGroup>> = {}, at = '/') {
+  const fn = { onToggle: vi.fn(), onMove: vi.fn(), onRemove: vi.fn() }
+  const r = render(<MemoryRouter initialEntries={[at]}><FavGroup favs={favs} small={false} shut={false} {...fn} {...more} /><Routes><Route path="*" element={<Where />} /></Routes></MemoryRouter>)
+  return { ...r, ...fn }
+}
+const links = () => screen.queryAllByRole('link')
+
+describe('nhóm Yêu thích trên menu', () => {
+  const three = [f('/so-do', 'Sơ đồ phòng'), f('/chot-ngay', 'Chốt ngày'), f('/bao-cao?tab=huy', 'Hủy và không đến')]
+
+  it('hiện các trang theo đúng thứ tự, kèm phím tắt Alt + số', () => {
+    group(three)
+    expect(links().map(l => l.textContent)).toEqual(['Sơ đồ phòng', 'Chốt ngày', 'Hủy và không đến'])
+    expect(links().map(l => l.getAttribute('href'))).toEqual(['/so-do', '/chot-ngay', '/bao-cao?tab=huy'])
+    expect(links()[0]).toHaveAttribute('title', 'Sơ đồ phòng (Alt + 1)')
+    expect(links()[2]).toHaveAttribute('title', 'Hủy và không đến (Alt + 3)')
+  })
+  it('chỉ chín trang đầu có phím tắt', () => {
+    group(Array.from({ length: 11 }, (_, i) => f(`/t${i}`, `Trang ${i}`)))
+    expect(links()[8]).toHaveAttribute('title', 'Trang 8 (Alt + 9)')
+    expect(links()[9]).toHaveAttribute('title', 'Trang 9')
+  })
+  it('chưa ghim trang nào thì hiện lời nhắc', () => {
+    group([])
+    expect(screen.getByText('Bấm ngôi sao cạnh tiêu đề trang để ghim trang vào đây.')).toBeInTheDocument()
+    expect(links()).toHaveLength(0)
+  })
+  it('bấm vào trang thì mở trang đó; trang đang mở được tô sáng', async () => {
+    group(three, {}, '/so-do')
+    expect(links()[0]).toHaveClass('active')
+    await userEvent.click(screen.getByText('Chốt ngày'))
+    expect(screen.getByTestId('at')).toHaveTextContent('/chot-ngay')
+  })
+  it('dấu × bỏ ghim mà không mở trang', async () => {
+    const g = group(three)
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ Chốt ngày khỏi trang yêu thích' }))
+    expect(g.onRemove).toHaveBeenCalledWith('/chot-ngay')
+    expect(screen.getByTestId('at')).toHaveTextContent(/^\/$/)
+  })
+  it('kéo một trang thả lên trang khác để đổi thứ tự', () => {
+    const g = group(three)
+    fireEvent.dragStart(links()[2])
+    fireEvent.dragOver(links()[0])
+    fireEvent.drop(links()[0])
+    expect(g.onMove).toHaveBeenCalledWith('/bao-cao?tab=huy', '/so-do')
+  })
+  it('thả mà không kéo từ trong nhóm thì không đổi gì', () => {
+    const g = group(three)
+    fireEvent.drop(links()[0])
+    expect(g.onMove).not.toHaveBeenCalled()
+  })
+  it('gập nhóm: ẩn các trang; bấm tên nhóm để gập, mở', async () => {
+    const g = group(three, { shut: true })
+    const head = screen.getByRole('button', { name: /Yêu thích/ })
+    expect(head).toHaveAttribute('aria-expanded', 'false')
+    expect(links()).toHaveLength(0)
+    await userEvent.click(head)
+    expect(g.onToggle).toHaveBeenCalledOnce()
+  })
+  it('menu thu nhỏ: chỉ biểu tượng, có tên để đọc, không gập, không kéo, không nút bỏ', () => {
+    group(three, { small: true, shut: true })
+    expect(screen.queryByRole('button', { name: /Yêu thích/ })).toBeNull()
+    expect(links()).toHaveLength(3)
+    expect(links()[0]).toHaveAccessibleName('Sơ đồ phòng')
+    expect(links()[0]).toHaveAttribute('draggable', 'false')
+    expect(within(links()[0]).queryByRole('button')).toBeNull()
+  })
+  it('menu thu nhỏ và chưa có trang nào thì không chiếm chỗ', () => {
+    const { container } = group([], { small: true })
+    expect(container.querySelector('.favs')).toBeNull()
+  })
+})
