@@ -14,8 +14,8 @@ import {
 import { call, property, setOnExpired, token } from '../api'
 import { d, fold, roles, SessionCtx, useGet, type Session } from './ui'
 import { prefs, usePref } from './prefs'
-import { favShortcut, useFavs, visibleFavs } from './fav'
-import { FavBar, FavGroup } from './favui'
+import { useFavs, visibleFavs } from './fav'
+import { FavBar, FavGroup, useFavKeys } from './favui'
 import { antdTheme, ThemePanel, useTheme, useThemeCss } from './theme'
 import { lang, setLang, startTranslator, t } from './i18n'
 import { shortcuts } from './keys'
@@ -82,20 +82,20 @@ function Shell({ s, onPassword }: { s: Session; onPassword: () => void }) {
   // Trang yêu thích mà người dùng không còn quyền xem thì ẩn đi, không xóa: được cấp lại quyền là hiện lại.
   const allItems = menu.flatMap(m => m.items)
   const favs = visibleFavs(fav.list, allItems, s.can)
+  useFavKeys(favs)
   const flat = [...favs.map(f => ({ to: f.to, name: f.name, icon: <StarFilled />, group: 'Yêu thích' })), ...groups.flatMap(g => g.items.filter(i => !favs.some(f => f.to === i.to)).map(i => ({ ...i, group: g.name })))]
   const wait = useGet<any>('/dashboard', 60_000).data?.waiting
   const count: Record<string, number> = { '/dat-phong': wait?.claims, '/yeu-cau': wait?.requests, '/sua-chua': wait?.tickets, '/mua-hang': wait?.purchases, '/su-kien': wait?.events }
   const side = theme.layout === 'left' || theme.layout === 'right'
   const toggleGroup = (g: string) => setFolded(folded.includes(g) ? folded.filter(x => x !== g) : [...folded, g])
-  const ref = useRef({ mini, setMini, setFolded, groups, theme, setTheme, dark, favs })
-  ref.current = { mini, setMini, setFolded, groups, theme, setTheme, dark, favs }
+  const ref = useRef({ mini, setMini, setFolded, groups, theme, setTheme, dark })
+  ref.current = { mini, setMini, setFolded, groups, theme, setTheme, dark }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable=true]')
       const r = ref.current, k = e.key.toLowerCase()
       if ((e.ctrlKey || e.metaKey) && k === 'b') { e.preventDefault(); r.setMini(!r.mini) }
       else if ((e.ctrlKey || e.metaKey) && k === 'k') { e.preventDefault(); setFind(true) }
-      else if (favShortcut(e, r.favs) !== null) { e.preventDefault(); nav(favShortcut(e, r.favs)!) }
       else if (e.altKey && (k === '-' || e.code === 'Minus')) { e.preventDefault(); r.setFolded([...r.groups.map(g => g.name), 'Yêu thích']) }
       else if (e.altKey && (k === '=' || k === '+' || e.code === 'Equal')) { e.preventDefault(); r.setFolded([]) }
       else if (e.altKey && e.code === 'KeyT') { e.preventDefault(); r.setTheme({ mode: r.dark ? 'light' : 'dark' }) }
