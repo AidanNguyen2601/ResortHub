@@ -18,20 +18,39 @@ if errorlevel 1 (
 for /f "usebackq eol=# tokens=1,2 delims==" %%a in (".env") do set %%a=%%b
 
 rem Sao luu CSDL truoc khi cap nhat, giu trong thu muc backups.
-docker ps -q -f name=^^resorthub-postgres$ > "%TEMP%\resorthub.id"
-set PGID=
-set /p PGID=<"%TEMP%\resorthub.id"
-if defined PGID (
-  if not exist backups mkdir backups
-  for /f %%t in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmmss"') do set STAMP=%%t
-  docker exec resorthub-postgres pg_dump -U resorthub -Fc resorthub > "backups\resorthub-!STAMP!.dump"
-  if errorlevel 1 (
-    echo Sao luu khong thanh cong, dung lai de giu an toan du lieu.
-    echo ===FAIL backup >> %LOG%
-    goto end
-  )
-  echo Da sao luu backups\resorthub-!STAMP!.dump
+rem Da co du lieu (volume resorthub_resorthub-db) thi bat PostgreSQL neu dang tat, doi san sang roi moi sao luu.
+docker volume ls -q -f name=^^resorthub_resorthub-db$ > "%TEMP%\resorthub.vol"
+set HASDB=
+set /p HASDB=<"%TEMP%\resorthub.vol"
+if not defined HASDB goto nobackup
+docker compose up -d postgres >> %LOG% 2>&1
+if errorlevel 1 (
+  echo Khong bat duoc PostgreSQL de sao luu, dung lai de giu an toan du lieu.
+  echo ===FAIL backup >> %LOG%
+  goto end
 )
+set /a W=0
+:dbwait
+docker exec resorthub-postgres pg_isready -U resorthub -d resorthub >nul 2>&1 && goto dbready
+set /a W+=1
+if %W% geq 60 (
+  echo PostgreSQL chua san sang sau 2 phut, dung lai de giu an toan du lieu.
+  echo ===FAIL backup >> %LOG%
+  goto end
+)
+ping -n 3 127.0.0.1 >nul
+goto dbwait
+:dbready
+if not exist backups mkdir backups
+for /f %%t in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmmss"') do set STAMP=%%t
+docker exec resorthub-postgres pg_dump -U resorthub -Fc resorthub > "backups\resorthub-!STAMP!.dump"
+if errorlevel 1 (
+  echo Sao luu khong thanh cong, dung lai de giu an toan du lieu.
+  echo ===FAIL backup >> %LOG%
+  goto end
+)
+echo Da sao luu backups\resorthub-!STAMP!.dump
+:nobackup
 
 echo Dang build va khoi dong. Lan dau mat vai phut...
 docker compose up -d --build >> %LOG% 2>&1
