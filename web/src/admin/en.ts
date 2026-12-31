@@ -271,4 +271,8 @@ export const en: Record<string, string> = {
   "đang dọn": "cleaning", "đã ghi hóa đơn": "billed", "đã nhận": "arrived", "đã trả": "departed", "đơn": "bookings", "để sửa": "for repair", "đ, đã cọc": "đ, deposit paid", "đ sau khi hủy.": "đ after cancelling.", "đ. Hoàn tiền trước khi trả phòng.": "đ. Refund before check-out.", "đ. Thu tiền trước khi trả phòng.": "đ. Collect payment before check-out.",
   "{0}, {1} đ": "{0}, {1} đ", "{0} đ": "{0} đ", "khách,": "guests,", "khách, bắt đầu": "guests, started", "khách, mở": "guests, opened", "khách, đến": "guests, arriving", "phòng nữa": "more rooms", "Nhóm hệ thống, vai trò": "System group, role", "Theo người làm,": "By user,", "Số nhận của": "Received for", "Số đếm được của": "Counted for",
   "Doanh thu theo bộ phận": "Revenue by department", "Sửa nhiều ngày": "Edit several days",
+  // ---------- Trang yêu thích ----------
+  "Yêu thích": "Favourites", "Trang yêu thích": "Favourite pages", "Thêm vào trang yêu thích": "Add to favourites", "Bỏ khỏi trang yêu thích": "Remove from favourites", "Đã thêm vào trang yêu thích.": "Added to favourites.", "Đã bỏ khỏi trang yêu thích.": "Removed from favourites.",
+  "Đã đủ {0} trang yêu thích": "You already have {0} favourites", "Bỏ {0} khỏi trang yêu thích": "Remove {0} from favourites", "Bấm ngôi sao cạnh tiêu đề trang để ghim trang vào đây.": "Click the star next to a page title to pin the page here.",
+  "Lối tắt tới các trang bạn đã ghim bằng ngôi sao": "Shortcuts to the pages you pinned with the star", "Chưa có trang yêu thích. Bấm ngôi sao cạnh tiêu đề trang để ghim.": "No favourites yet. Click the star next to a page title to pin it.", "Mở trang yêu thích thứ 1 đến 9": "Open favourite 1 to 9",
 }

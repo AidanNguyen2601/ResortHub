@@ -9,11 +9,12 @@ import 'dayjs/locale/en'
 import {
   BarChartOutlined, BellOutlined, BgColorsOutlined, BookOutlined, CalendarOutlined, ClearOutlined, CodeOutlined, CoffeeOutlined, CompressOutlined, DashboardOutlined, DatabaseOutlined, DollarOutlined, DownOutlined,
   ExpandOutlined, FileSearchOutlined, FireOutlined, GiftOutlined, GlobalOutlined, HeartOutlined, HistoryOutlined, HomeOutlined, InboxOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined, MoonOutlined, QuestionCircleOutlined,
-  ReadOutlined, SafetyOutlined, ScheduleOutlined, SearchOutlined, SettingOutlined, ShopOutlined, ShoppingCartOutlined, SolutionOutlined, TagsOutlined, TeamOutlined, ToolOutlined, UserOutlined,
+  CloseOutlined, ReadOutlined, SafetyOutlined, StarFilled, ScheduleOutlined, SearchOutlined, SettingOutlined, ShopOutlined, ShoppingCartOutlined, SolutionOutlined, TagsOutlined, TeamOutlined, ToolOutlined, UserOutlined,
 } from '@ant-design/icons'
 import { call, property, setOnExpired, token } from '../api'
 import { d, fold, roles, SessionCtx, useGet, type Session } from './ui'
 import { prefs, usePref } from './prefs'
+import { useFavs, type Fav } from './fav'
 import { antdTheme, ThemePanel, useTheme, useThemeCss } from './theme'
 import { lang, setLang, startTranslator, t } from './i18n'
 import { shortcuts } from './keys'
@@ -76,20 +77,25 @@ function Shell({ s, onPassword }: { s: Session; onPassword: () => void }) {
   const [mini, setMini] = usePref<boolean>('menu.mini', false), [folded, setFolded] = usePref<string[]>('menu.folded', [])
   useEffect(() => { setOpen(false); scrollTo(0, 0) }, [at.pathname])
   const groups = useMemo(() => menu.map(g => ({ ...g, items: g.items.filter(i => !i.perm || s.can(...i.perm)) })).filter(g => g.items.length), [s])
-  const flat = groups.flatMap(g => g.items.map(i => ({ ...i, group: g.name })))
+  const fav = useFavs(), [dragFav, setDragFav] = useState<string | null>(null)
+  // Trang yêu thích mà người dùng không còn quyền xem thì ẩn đi, không xóa: được cấp lại quyền là hiện lại.
+  const allItems = menu.flatMap(m => m.items)
+  const favs = fav.list.filter(f => { const path = f.to.split('?')[0].replace(/\/\d+$/, '') || '/'; const x = allItems.find(i => i.to === path) ?? allItems.filter(i => i.to !== '/' && path.startsWith(i.to)).sort((a, b) => b.to.length - a.to.length)[0]; return !x?.perm || s.can(...x.perm) })
+  const flat = [...favs.map(f => ({ to: f.to, name: f.name, icon: <StarFilled />, group: 'Yêu thích' })), ...groups.flatMap(g => g.items.filter(i => !favs.some(f => f.to === i.to)).map(i => ({ ...i, group: g.name })))]
   const wait = useGet<any>('/dashboard', 60_000).data?.waiting
   const count: Record<string, number> = { '/dat-phong': wait?.claims, '/yeu-cau': wait?.requests, '/sua-chua': wait?.tickets, '/mua-hang': wait?.purchases, '/su-kien': wait?.events }
   const side = theme.layout === 'left' || theme.layout === 'right'
   const toggleGroup = (g: string) => setFolded(folded.includes(g) ? folded.filter(x => x !== g) : [...folded, g])
-  const ref = useRef({ mini, setMini, setFolded, groups, theme, setTheme, dark })
-  ref.current = { mini, setMini, setFolded, groups, theme, setTheme, dark }
+  const ref = useRef({ mini, setMini, setFolded, groups, theme, setTheme, dark, favs })
+  ref.current = { mini, setMini, setFolded, groups, theme, setTheme, dark, favs }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable=true]')
       const r = ref.current, k = e.key.toLowerCase()
       if ((e.ctrlKey || e.metaKey) && k === 'b') { e.preventDefault(); r.setMini(!r.mini) }
       else if ((e.ctrlKey || e.metaKey) && k === 'k') { e.preventDefault(); setFind(true) }
-      else if (e.altKey && (k === '-' || e.code === 'Minus')) { e.preventDefault(); r.setFolded(r.groups.map(g => g.name)) }
+      else if (e.altKey && /^Digit[1-9]$/.test(e.code)) { const f = r.favs[Number(e.code.slice(5)) - 1]; if (f) { e.preventDefault(); nav(f.to) } }
+      else if (e.altKey && (k === '-' || e.code === 'Minus')) { e.preventDefault(); r.setFolded([...r.groups.map(g => g.name), 'Yêu thích']) }
       else if (e.altKey && (k === '=' || k === '+' || e.code === 'Equal')) { e.preventDefault(); r.setFolded([]) }
       else if (e.altKey && e.code === 'KeyT') { e.preventDefault(); r.setTheme({ mode: r.dark ? 'light' : 'dark' }) }
       else if (e.altKey && e.code === 'KeyL') { e.preventDefault(); setLang(lang === 'vi' ? 'en' : 'vi') }
@@ -100,11 +106,18 @@ function Shell({ s, onPassword }: { s: Session; onPassword: () => void }) {
     return () => removeEventListener('keydown', onKey)
   }, [])
   const link = (i: Item, tip: boolean) => { const l = <NavLink key={i.to} to={i.to} end={i.to === '/'} aria-label={tip ? i.name : undefined}>{i.icon}<span className="label">{i.name}</span>{count[i.to] > 0 && <b>{count[i.to]}</b>}</NavLink>; return tip ? <Tooltip key={i.to} title={i.name} placement={theme.layout === 'right' ? 'left' : 'right'}>{l}</Tooltip> : l }
-  const sideNav = (small: boolean) => <nav className="side" aria-label="Chính">{groups.map(g => { const shut = !small && folded.includes(g.name); return <div key={g.name} className={shut ? 'shut' : ''}>
+  const favLink = (f: Fav, k: number, small: boolean) => { const key = k < 9 ? ` (Alt + ${k + 1})` : ''; const l = <NavLink key={f.to} to={f.to} end title={small ? undefined : f.name + key} aria-label={small ? f.name : undefined} className={`fav ${dragFav === f.to ? 'drag' : ''}`}
+    draggable={!small} onDragStart={e => { setDragFav(f.to); e.dataTransfer.effectAllowed = 'move' }} onDragEnd={() => setDragFav(null)} onDragOver={e => { if (dragFav) e.preventDefault() }} onDrop={e => { e.preventDefault(); if (dragFav) fav.move(dragFav, f.to); setDragFav(null) }}>
+    <StarFilled /><span className="label">{f.name}</span>{!small && <button type="button" className="unfav" aria-label={`Bỏ ${f.name} khỏi trang yêu thích`} onClick={e => { e.preventDefault(); e.stopPropagation(); fav.remove(f.to) }}><CloseOutlined /></button>}</NavLink>
+    return small ? <Tooltip key={f.to} title={f.name + key} placement={theme.layout === 'right' ? 'left' : 'right'}>{l}</Tooltip> : l }
+  const favGroup = (small: boolean) => { const shut = !small && folded.includes('Yêu thích'); return <div key="fav" className={`favs ${shut ? 'shut' : ''}`}>
+    {!small && <h2><button type="button" aria-expanded={!shut} onClick={() => toggleGroup('Yêu thích')}><span>Yêu thích</span><DownOutlined /></button></h2>}
+    {!shut && (favs.length ? favs.map((f, k) => favLink(f, k, small)) : !small && <p className="favhint">Bấm ngôi sao cạnh tiêu đề trang để ghim trang vào đây.</p>)}</div> }
+  const sideNav = (small: boolean) => <nav className="side" aria-label="Chính">{(favs.length > 0 || !small) && favGroup(small)}{groups.map(g => { const shut = !small && folded.includes(g.name); return <div key={g.name} className={shut ? 'shut' : ''}>
     {small ? <hr /> : <h2><button type="button" aria-expanded={!shut} onClick={() => toggleGroup(g.name)}><span>{g.name}</span><DownOutlined /></button></h2>}
     {!shut && g.items.map(i => link(i, small))}</div> })}</nav>
-  const tools = <div className="menutools"><Tooltip title="Mở rộng tất cả nhóm (Alt + =)"><Button type="text" size="small" icon={<ExpandOutlined />} aria-label="Mở rộng tất cả nhóm" onClick={() => setFolded([])} /></Tooltip><Tooltip title="Thu gọn tất cả nhóm (Alt + −)"><Button type="text" size="small" icon={<CompressOutlined />} aria-label="Thu gọn tất cả nhóm" onClick={() => setFolded(groups.map(g => g.name))} /></Tooltip><Tooltip title="Tìm chức năng (Ctrl + K)"><Button type="text" size="small" icon={<SearchOutlined />} aria-label="Tìm chức năng" onClick={() => setFind(true)} /></Tooltip></div>
-  const bar = <nav className="hbar" aria-label="Chính">{groups.map(g => { const on = g.items.some(i => i.to === '/' ? at.pathname === '/' : at.pathname.startsWith(i.to)); return <Dropdown key={g.name} trigger={['click', 'hover']} placement={theme.layout === 'bottom' ? 'topLeft' : 'bottomLeft'} menu={{ selectedKeys: [at.pathname], items: g.items.map(i => ({ key: i.to, icon: i.icon, label: <NavLink to={i.to} end={i.to === '/'}>{i.name}{count[i.to] > 0 && <b className="cnt">{count[i.to]}</b>}</NavLink> })) }}><button type="button" className={on ? 'on' : ''}>{g.icon}<span>{g.name}</span><DownOutlined /></button></Dropdown> })}<Tooltip title="Tìm chức năng (Ctrl + K)"><Button type="text" icon={<SearchOutlined />} aria-label="Tìm chức năng" onClick={() => setFind(true)} /></Tooltip></nav>
+  const tools = <div className="menutools"><Tooltip title="Mở rộng tất cả nhóm (Alt + =)"><Button type="text" size="small" icon={<ExpandOutlined />} aria-label="Mở rộng tất cả nhóm" onClick={() => setFolded([])} /></Tooltip><Tooltip title="Thu gọn tất cả nhóm (Alt + −)"><Button type="text" size="small" icon={<CompressOutlined />} aria-label="Thu gọn tất cả nhóm" onClick={() => setFolded([...groups.map(g => g.name), 'Yêu thích'])} /></Tooltip><Tooltip title="Tìm chức năng (Ctrl + K)"><Button type="text" size="small" icon={<SearchOutlined />} aria-label="Tìm chức năng" onClick={() => setFind(true)} /></Tooltip></div>
+  const bar = <nav className="hbar" aria-label="Chính">{favs.length > 0 && <Dropdown trigger={['click', 'hover']} placement={theme.layout === 'bottom' ? 'topLeft' : 'bottomLeft'} menu={{ items: favs.map((f, k) => ({ key: f.to, icon: <StarFilled />, label: <NavLink to={f.to} end>{f.name}{k < 9 && <small className="favkey"> Alt+{k + 1}</small>}</NavLink> })) }}><button type="button" className={favs.some(f => f.to.split('?')[0] === at.pathname) ? 'on' : ''}><StarFilled /><span>Yêu thích</span><DownOutlined /></button></Dropdown>}{groups.map(g => { const on = g.items.some(i => i.to === '/' ? at.pathname === '/' : at.pathname.startsWith(i.to)); return <Dropdown key={g.name} trigger={['click', 'hover']} placement={theme.layout === 'bottom' ? 'topLeft' : 'bottomLeft'} menu={{ selectedKeys: [at.pathname], items: g.items.map(i => ({ key: i.to, icon: i.icon, label: <NavLink to={i.to} end={i.to === '/'}>{i.name}{count[i.to] > 0 && <b className="cnt">{count[i.to]}</b>}</NavLink> })) }}><button type="button" className={on ? 'on' : ''}>{g.icon}<span>{g.name}</span><DownOutlined /></button></Dropdown> })}<Tooltip title="Tìm chức năng (Ctrl + K)"><Button type="text" icon={<SearchOutlined />} aria-label="Tìm chức năng" onClick={() => setFind(true)} /></Tooltip></nav>
   const may = (path: string, page: ReactNode) => { const x = menu.flatMap(m => m.items).find(i => i.to === path); return !x?.perm || s.can(...x.perm) ? page : <Navigate to="/" replace /> }
   const user = <Dropdown menu={{ items: [{ key: 'pw', label: 'Đổi mật khẩu', onClick: onPassword }, { key: 'th', label: 'Giao diện', icon: <BgColorsOutlined />, onClick: () => setThemeOpen(true) }, { key: 'keys', label: 'Phím tắt', onClick: () => setKeys(true) }, { key: 'site', label: 'Mở website khách', onClick: () => window.open('/', '_blank') }, { type: 'divider' }, { key: 'out', label: 'Đăng xuất', onClick: s.logout }] }} trigger={['click']}><Button type="text" icon={<UserOutlined />} className="whobtn"><span className="who">{s.user.fullName}<small>{roles[s.user.role]}</small></span></Button></Dropdown>
   return <SessionCtx value={s}><div className={`shell ${theme.layout} ${mini && side ? 'mini' : ''} ${theme.wide ? '' : 'narrow'}`}>
