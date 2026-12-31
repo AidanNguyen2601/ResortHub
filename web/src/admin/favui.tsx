@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
-import { App, Button, Tooltip } from 'antd'
+import { NavLink, useLocation } from 'react-router-dom'
+import { App, Button, Dropdown, Tooltip } from 'antd'
 import { CloseOutlined, DownOutlined, StarFilled, StarOutlined } from '@ant-design/icons'
 import { favMax, here, useFavs, type Fav } from './fav'
 
@@ -29,4 +29,15 @@ export function FavGroup({ favs, small, shut, onToggle, onMove, onRemove, side =
   return <div className={`favs ${closed ? 'shut' : ''}`}>
     {!small && <h2><button type="button" aria-expanded={!closed} onClick={onToggle}><span>Yêu thích</span><DownOutlined /></button></h2>}
     {!closed && (favs.length ? favs.map(link) : !small && <p className="favhint">Bấm ngôi sao cạnh tiêu đề trang để ghim trang vào đây.</p>)}</div>
+}
+
+/**
+ * Mục Yêu thích đầu thanh menu ngang, khi menu đặt trên hoặc dưới màn hình: nút mở danh sách trang đã ghim.
+ * Menu dưới thì danh sách mở lên trên. Nút sáng khi trang đang xem là một trang đã ghim. Chưa ghim trang nào thì không hiện.
+ */
+export function FavBar({ favs, bottom = false }: { favs: Fav[]; bottom?: boolean }) {
+  const at = useLocation()
+  if (!favs.length) return null
+  return <Dropdown trigger={['click', 'hover']} placement={bottom ? 'topLeft' : 'bottomLeft'} menu={{ items: favs.map((f, k) => ({ key: f.to, icon: <StarFilled />, label: <NavLink to={f.to} end>{f.name}{k < 9 && <small className="favkey"> Alt+{k + 1}</small>}</NavLink> })) }}>
+    <button type="button" className={favs.some(f => f.to.split('?')[0] === at.pathname) ? 'on' : ''}><StarFilled /><span>Yêu thích</span><DownOutlined /></button></Dropdown>
 }
