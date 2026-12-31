@@ -14,7 +14,7 @@ import {
 import { call, property, setOnExpired, token } from '../api'
 import { d, fold, roles, SessionCtx, useGet, type Session } from './ui'
 import { prefs, usePref } from './prefs'
-import { useFavs, type Fav } from './fav'
+import { useFavs, visibleFavs, type Fav } from './fav'
 import { antdTheme, ThemePanel, useTheme, useThemeCss } from './theme'
 import { lang, setLang, startTranslator, t } from './i18n'
 import { shortcuts } from './keys'
@@ -80,7 +80,7 @@ function Shell({ s, onPassword }: { s: Session; onPassword: () => void }) {
   const fav = useFavs(), [dragFav, setDragFav] = useState<string | null>(null)
   // Trang yêu thích mà người dùng không còn quyền xem thì ẩn đi, không xóa: được cấp lại quyền là hiện lại.
   const allItems = menu.flatMap(m => m.items)
-  const favs = fav.list.filter(f => { const path = f.to.split('?')[0].replace(/\/\d+$/, '') || '/'; const x = allItems.find(i => i.to === path) ?? allItems.filter(i => i.to !== '/' && path.startsWith(i.to)).sort((a, b) => b.to.length - a.to.length)[0]; return !x?.perm || s.can(...x.perm) })
+  const favs = visibleFavs(fav.list, allItems, s.can)
   const flat = [...favs.map(f => ({ to: f.to, name: f.name, icon: <StarFilled />, group: 'Yêu thích' })), ...groups.flatMap(g => g.items.filter(i => !favs.some(f => f.to === i.to)).map(i => ({ ...i, group: g.name })))]
   const wait = useGet<any>('/dashboard', 60_000).data?.waiting
   const count: Record<string, number> = { '/dat-phong': wait?.claims, '/yeu-cau': wait?.requests, '/sua-chua': wait?.tickets, '/mua-hang': wait?.purchases, '/su-kien': wait?.events }
