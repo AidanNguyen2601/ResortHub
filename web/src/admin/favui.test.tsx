@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { App as AntApp } from 'antd'
 import type { ComponentProps, ReactNode } from 'react'
 import { favKey, favMax, type Fav } from './fav'
-import { FavBar, FavGroup } from './favui'
+import { FavBar, FavGroup, useFavKeys } from './favui'
 import { prefs } from './prefs'
 import { Page } from './ui'
 
@@ -191,5 +191,62 @@ describe('mục Yêu thích trên thanh menu ngang (menu đặt trên, dưới)'
     bar(three, '/', false)
     await open()
     expect(document.querySelector('.ant-dropdown:not(.ant-dropdown-hidden)')).toHaveClass('ant-dropdown-placement-bottomLeft')
+  })
+})
+
+describe('phím Alt + 1 … 9 trên cả trang', () => {
+  const three = [f('/so-do', 'Sơ đồ phòng'), f('/chot-ngay', 'Chốt ngày'), f('/bao-cao?tab=huy', 'Hủy và không đến')]
+  const Hook = ({ favs }: { favs: Fav[] }) => { useFavKeys(favs); return null }
+  /** on: còn gắn phím hay đã rời trang quản lý. Luôn có ô nhập để thử gõ phím trong ô. */
+  const tree = (favs: Fav[], on = true) => <MemoryRouter initialEntries={['/']}>{on && <Hook favs={favs} />}<input aria-label="Ô tìm" /><Routes><Route path="*" element={<Where />} /></Routes></MemoryRouter>
+  const at = () => screen.getByTestId('at').textContent
+  const alt = (code: string, more: object = {}) => fireEvent.keyDown(window, { altKey: true, code, key: code.slice(-1), ...more })
+
+  it('Alt + số mở trang yêu thích ở vị trí đó, giữ cả tab', async () => {
+    render(tree(three))
+    await userEvent.keyboard('{Alt>}2{/Alt}')
+    expect(at()).toBe('/chot-ngay')
+    await userEvent.keyboard('{Alt>}3{/Alt}')
+    expect(at()).toBe('/bao-cao?tab=huy')
+  })
+  it('nhận cả phím số bên phải bàn phím', () => {
+    render(tree(three))
+    act(() => { alt('Numpad1') })
+    expect(at()).toBe('/so-do')
+  })
+  it('chặn hành vi mặc định của trình duyệt khi mở trang, để nguyên khi không có trang ở vị trí đó', () => {
+    render(tree(three))
+    let free = true
+    act(() => { free = alt('Digit1') })
+    expect(free).toBe(false)
+    act(() => { free = alt('Digit7') })
+    expect(free).toBe(true)
+    expect(at()).toBe('/so-do')
+  })
+  it('không làm gì khi bấm số không kèm Alt, hoặc kèm Ctrl + Alt', async () => {
+    render(tree(three))
+    await userEvent.keyboard('1')
+    act(() => { alt('Digit1', { ctrlKey: true }) })
+    expect(at()).toBe('/')
+  })
+  it('vẫn chạy khi đang gõ trong ô nhập, và không gõ thêm chữ vào ô', async () => {
+    render(tree(three))
+    const box = screen.getByRole('textbox', { name: 'Ô tìm' })
+    await userEvent.type(box, 'abc')
+    await userEvent.keyboard('{Alt>}2{/Alt}')
+    expect(at()).toBe('/chot-ngay')
+    expect(box).toHaveValue('abc')
+  })
+  it('danh sách đổi thì phím theo danh sách mới ngay', async () => {
+    const r = render(tree(three))
+    r.rerender(tree([f('/kho', 'Tồn kho'), ...three]))
+    await userEvent.keyboard('{Alt>}1{/Alt}')
+    expect(at()).toBe('/kho')
+  })
+  it('rời trang quản lý thì gỡ phím, không còn mở trang', async () => {
+    const r = render(tree(three))
+    r.rerender(tree(three, false))
+    await userEvent.keyboard('{Alt>}1{/Alt}')
+    expect(at()).toBe('/')
   })
 })

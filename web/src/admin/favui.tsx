@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { App, Button, Dropdown, Tooltip } from 'antd'
 import { CloseOutlined, DownOutlined, StarFilled, StarOutlined } from '@ant-design/icons'
-import { favMax, here, useFavs, type Fav } from './fav'
+import { favMax, favShortcut, here, useFavs, type Fav } from './fav'
 
 /** Ngôi sao cạnh tiêu đề trang: thêm, bỏ trang đang xem khỏi danh sách yêu thích. Tên lấy từ tiêu đề. */
 export function FavStar({ title }: { title: ReactNode }) {
@@ -40,4 +40,18 @@ export function FavBar({ favs, bottom = false }: { favs: Fav[]; bottom?: boolean
   if (!favs.length) return null
   return <Dropdown trigger={['click', 'hover']} placement={bottom ? 'topLeft' : 'bottomLeft'} menu={{ items: favs.map((f, k) => ({ key: f.to, icon: <StarFilled />, label: <NavLink to={f.to} end>{f.name}{k < 9 && <small className="favkey"> Alt+{k + 1}</small>}</NavLink> })) }}>
     <button type="button" className={favs.some(f => f.to.split('?')[0] === at.pathname) ? 'on' : ''}><StarFilled /><span>Yêu thích</span><DownOutlined /></button></Dropdown>
+}
+
+/**
+ * Phím Alt + 1 đến Alt + 9 trên cả trang: mở trang yêu thích tương ứng. Chạy cả khi đang gõ trong ô nhập, vì có phím Alt.
+ * Danh sách đổi thì phím dùng danh sách mới ngay, không phải gắn lại.
+ */
+export function useFavKeys(favs: Fav[]) {
+  const nav = useNavigate(), list = useRef(favs)
+  list.current = favs
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { const to = favShortcut(e, list.current); if (to !== null) { e.preventDefault(); nav(to) } }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [nav])
 }
